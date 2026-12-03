@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zano Pay Link | Private Payment Link & QR Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0e1a;
+      --card: #13182b;
+      --card-border: #232b47;
+      --input-bg: #0d1120;
+      --primary: #6c5ce7;
+      --primary-hover: #5b4bc4;
+      --accent: #00d2d3;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top right, #1a1f3c 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(108, 92, 231, 0.16);
+      border: 1px solid rgba(108, 92, 231, 0.4);
+      color: #a29bfe;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+    }
+
+    .usd-hint {
+      font-size: 12px;
+      color: var(--accent);
+      margin-top: 5px;
+      min-height: 16px;
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .result-box {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--card-border);
+      display: none;
+    }
+
+    .link-preview {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12px;
+      color: var(--accent);
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+
+    .qr-wrap {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 12px;
+      width: fit-content;
+      margin: 16px auto;
+    }
+
+    .invoice-header {
+      text-align: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 18px;
+    }
+
+    .invoice-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .invoice-amount {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+      gap: 12px;
+    }
+
+    .detail-label {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .detail-value {
+      font-weight: 600;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .privacy-note {
+      background: rgba(0, 210, 211, 0.08);
+      border: 1px solid rgba(0, 210, 211, 0.25);
+      color: #a5f3fc;
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin: 16px 0;
+      line-height: 1.45;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .footer a {
+      color: #a29bfe;
+      text-decoration: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">Zano Ecosystem Tool</div>
+      <h1>Zano Pay Link</h1>
+      <p>Create shareable private payment links and QR codes using your Zano alias or address.</p>
+    </div>
+
+    <!-- BUILDER VIEW -->
+    <div id="builderView" class="card">
+      <div class="form-group">
+        <label for="recipient">Your Zano Alias or Wallet Address *</label>
+        <input type="text" id="recipient" placeholder="e.g. @realist or ZxCfav..." />
+      </div>
+
+      <div class="row">
+        <div class="form-group">
+          <label for="amount">Amount (Optional)</label>
+          <input type="number" id="amount" step="any" min="0" placeholder="e.g. 2.5" />
+          <div id="usdHint" class="usd-hint"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="asset">Asset</label>
+          <select id="asset">
+            <option value="ZANO">ZANO</option>
+            <option value="fUSD">fUSD</option>
+            <option value="CUSTOM">Custom Asset</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="customAssetGroup" class="form-group hidden">
+        <label for="customTicker">Confidential Asset Ticker</label>
+        <input type="text" id="customTicker" placeholder="e.g. RTT" />
+      </div>
+
+      <div class="form-group">
+        <label for="title">Payment Title (Optional)</label>
+        <input type="text" id="title" placeholder="e.g. Web Design Invoice or Community Tip" />
+      </div>
+
+      <div class="form-group">
+        <label for="note">Reference Note (Optional)</label>
+        <input type="text" id="note" placeholder="e.g. Order #104" />
+      </div>
+
+      <button class="btn" onclick="generateLink()">Generate Payment Link & QR</button>
+
+      <div id="resultBox" class="result-box">
+        <label>Your Shareable Payment Link</label>
+        <div id="generatedUrl" class="link-preview"></div>
+        <div id="builderQr" class="qr-wrap"></div>
+        <button class="btn" id="copyBtn" onclick="copyGeneratedLink()">Copy Payment Link</button>
+        <button class="btn btn-secondary" onclick="openPreview()">Open Checkout View</button>
+      </div>
+    </div>
+
+    <!-- CHECKOUT / PAY VIEW -->
+    <div id="payView" class="card hidden">
+      <div class="invoice-header">
+        <div id="payTitle" class="invoice-title">Zano Payment Request</div>
+        <div id="payAmountDisplay" class="invoice-amount">Any Amount</div>
+        <div id="payUsdDisplay" class="usd-hint" style="text-align:center;"></div>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-label">Recipient</span>
+        <span id="payRecipient" class="detail-value"></span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-label">Asset</span>
+        <span id="payAsset" class="detail-value"></span>
+      </div>
+
+      <div id="payNoteRow" class="detail-row hidden">
+        <span class="detail-label">Reference Note</span>
+        <span id="payNote" class="detail-value"></span>
+      </div>
+
+      <div id="payQr" class="qr-wrap"></div>
+
+      <div class="privacy-note">
+        Protected by Zano protocol-level privacy. Sender address, amount, and asset type remain hidden on-chain.
+      </div>
+
+      <button class="btn" id="copyRecipientBtn" onclick="copyRecipient()">Copy Alias / Address</button>
+      <button class="btn btn-secondary" onclick="resetToBuilder()">Create Your Own Zano Pay Link</button>
+    </div>
+
+    <div class="footer">
+      Open-source community tool for <a href="https://zano.org" target="_blank" rel="noopener">Zano</a>. No tracking, runs 100% client-side.
+    </div>
+  </div>
+
+  <script>
+    let zanoUsdPrice = null;
+    let currentShareUrl = "";
+    let currentRecipient = "";
+
+    async function fetchZanoPrice() {
+      try {
+        const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=zano&vs_currencies=usd");
+        const data = await res.json();
+        if (data && data.zano && data.zano.usd) {
+          zanoUsdPrice = data.zano.usd;
+          updateUsdHint();
+        }
+      } catch (e) {
+        // Offline or rate-limited fallback
+      }
+    }
+
+    function updateUsdHint() {
+      const amount = parseFloat(document.getElementById("amount").value);
+      const asset = document.getElementById("asset").value;
+      const hint = document.getElementById("usdHint");
+      if (zanoUsdPrice && asset === "ZANO" && amount > 0) {
+        hint.textContent = "≈ $" + (amount * zanoUsdPrice).toFixed(2) + " USD";
+      } else {
+        hint.textContent = "";
+      }
+    }
+
+    document.getElementById("amount").addEventListener("input", updateUsdHint);
+    document.getElementById("asset").addEventListener("change", function () {
+      const isCustom = this.value === "CUSTOM";
+      document.getElementById("customAssetGroup").classList.toggle("hidden", !isCustom);
+      updateUsdHint();
+    });
+
+    function generateLink() {
+      const recipient = document.getElementById("recipient").value.trim();
+      if (!recipient) {
+        alert("Please enter a Zano alias (e.g. @realist) or Zx... wallet address.");
+        return;
+      }
+
+      const amount = document.getElementById("amount").value.trim();
+      const assetSelect = document.getElementById("asset").value;
+      const customTicker = document.getElementById("customTicker").value.trim();
+      const asset = assetSelect === "CUSTOM" ? (customTicker || "ZANO") : assetSelect;
+      const title = document.getElementById("title").value.trim();
+      const note = document.getElementById("note").value.trim();
+
+      const params = new URLSearchParams();
+      params.set("to", recipient);
+      if (amount) params.set("amount", amount);
+      if (asset) params.set("asset", asset);
+      if (title) params.set("title", title);
+      if (note) params.set("note", note);
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      currentShareUrl = baseUrl + "?" + params.toString();
+
+      document.getElementById("generatedUrl").textContent = currentShareUrl;
+      document.getElementById("resultBox").style.display = "block";
+
+      const qrContainer = document.getElementById("builderQr");
+      qrContainer.innerHTML = "";
+      new QRCode(qrContainer, {
+        text: recipient,
+        width: 160,
+        height: 160,
+        colorDark: "#0b0e1a",
+        colorLight: "#ffffff"
+      });
+    }
+
+    function copyGeneratedLink() {
+      if (!currentShareUrl) return;
+      navigator.clipboard.writeText(currentShareUrl);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Copied to Clipboard!";
+      setTimeout(() => (btn.textContent = "Copy Payment Link"), 2000);
+    }
+
+    function openPreview() {
+      if (currentShareUrl) {
+        window.location.href = currentShareUrl;
+      }
+    }
+
+    function copyRecipient() {
+      if (!currentRecipient) return;
+      navigator.clipboard.writeText(currentRecipient);
+      const btn = document.getElementById("copyRecipientBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy Alias / Address"), 2000);
+    }
+
+    function resetToBuilder() {
+      window.location.href = window.location.origin + window.location.pathname;
+    }
+
+    async function init() {
+      await fetchZanoPrice();
+      const params = new URLSearchParams(window.location.search);
+      const to = params.get("to");
+
+      if (to) {
+        currentRecipient = to;
+        const amount = params.get("amount");
+        const asset = params.get("asset") || "ZANO";
+        const title = params.get("title") || "Zano Payment Request";
+        const note = params.get("note");
+
+        document.getElementById("builderView").classList.add("hidden");
+        document.getElementById("payView").classList.remove("hidden");
+
+        document.getElementById("payTitle").textContent = title;
+        document.getElementById("payRecipient").textContent = to;
+        document.getElementById("payAsset").textContent = asset;
+
+        if (amount && parseFloat(amount) > 0) {
+          document.getElementById("payAmountDisplay").textContent = amount + " " + asset;
+          if (zanoUsdPrice && asset === "ZANO") {
+            document.getElementById("payUsdDisplay").textContent =
+              "≈ $" + (parseFloat(amount) * zanoUsdPrice).toFixed(2) + " USD";
+          }
+        } else {
+          document.getElementById("payAmountDisplay").textContent = "Flexible Amount (" + asset + ")";
+        }
+
+        if (note) {
+          document.getElementById("payNoteRow").classList.remove("hidden");
+          document.getElementById("payNote").textContent = note;
+        }
+
+        const payQr = document.getElementById("payQr");
+        payQr.innerHTML = "";
+        new QRCode(payQr, {
+          text: to,
+          width: 180,
+          height: 180,
+          colorDark: "#0b0e1a",
+          colorLight: "#ffffff"
+        });
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
